@@ -265,7 +265,7 @@ for (const file of htmlFiles) {
   }
   if (/href\s*=\s*["'][^"']*REPLACE_/i.test(html)) fail(relative + ": contains a placeholder URL in href");
 }
-const optimizedImageRoutes = ["/", "/experiences", "/camping", "/day-trips", "/sustainability"];
+const optimizedImageRoutes = ["/", "/experiences", "/camping", "/day-trips", "/sustainability", "/materuni-waterfall-tour", "/materuni-coffee-tour"];
 for (const route of optimizedImageRoutes) {
   const optimizedFile = routeFile(route);
   if (optimizedFile) {
