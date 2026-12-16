@@ -96,6 +96,29 @@ if (homeFile) {
   else pass("Public homepage includes the current Materuni Hosts Facebook page link");
 }
 
+const responsiveCssPath = path.resolve("src/styles/global.css");
+if (!fs.existsSync(responsiveCssPath)) fail("Shared responsive stylesheet is missing");
+else {
+  const responsiveCss = read(responsiveCssPath);
+  for (const rule of [
+    "RESPONSIVE AUDIT — shared public-site breakpoints and overflow guardrails",
+    "@media(max-width:1050px)",
+    "@media(max-width:640px)",
+    "@media(max-width:380px)",
+    "grid-template-columns:minmax(0,1fr)!important",
+    "env(safe-area-inset-bottom)"
+  ]) {
+    if (!responsiveCss.includes(rule)) fail("Responsive stylesheet is missing required mobile/tablet rule: " + rule);
+  }
+  if (responsiveCss.includes("RESPONSIVE AUDIT — shared public-site breakpoints and overflow guardrails")
+      && responsiveCss.includes("@media(max-width:1050px)")
+      && responsiveCss.includes("@media(max-width:640px)")
+      && responsiveCss.includes("@media(max-width:380px)")
+      && responsiveCss.includes("grid-template-columns:minmax(0,1fr)!important")
+      && responsiveCss.includes("env(safe-area-inset-bottom)")) {
+    pass("Shared responsive guardrails cover tablet, mobile and narrow 320–380px screens");
+  }
+}
 const layoutSourcePath = path.resolve("src/layouts/SiteLayout.astro");
 const businessSchemaPath = path.resolve("src/components/LocalBusinessSchema.astro");
 if (fs.existsSync(layoutSourcePath) && /15\s+oct(?:\.|obre)?\s+2026|15\.\s+Okt\.\s+2026|2[.,]640\s+TZS/i.test(read(layoutSourcePath))) fail("Multilingual fallback copy must not publish a stale TZS exchange-rate estimate");
