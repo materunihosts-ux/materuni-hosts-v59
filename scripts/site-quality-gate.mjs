@@ -174,7 +174,7 @@ if (fs.existsSync(sitemapPath)) {
     const pathname = new URL(url).pathname;
     return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   }));
-  for (const requiredPath of ["/", "/experiences", "/camping", "/day-trips", "/booking"]) {
+  for (const requiredPath of ["/", "/experiences", "/camping", "/day-trips", "/materuni-waterfall-tour", "/materuni-coffee-tour", "/chagga-cultural-tour"]) {
     if (!sitemapPaths.has(requiredPath)) fail("Sitemap is missing an important public route: " + requiredPath);
   }
   if (sitemapPaths.has("/camping") && sitemapPaths.has("/day-trips")) {
@@ -239,7 +239,10 @@ for (const file of htmlFiles) {
   if (/<h1\b/gi.test(html) === false) fail(relative + ": missing primary heading");
   const isPrivateRoute = relative.startsWith("admin/") || relative === "admin.html";
   const isNotFoundRoute = relative === "404.html";
-  if (!isPrivateRoute && !isNotFoundRoute && /<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(html)) fail(relative + ": public page must remain indexable");
+  const intentionalNoindexRoutes = new Set(["booking/index.html", "itinerary/index.html", "chemka-hot-springs/index.html", "marangu-day-hike/index.html", "accommodation/index.html"]);
+  const hasNoindex = /<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(html);
+  if (!isPrivateRoute && !isNotFoundRoute && hasNoindex && !intentionalNoindexRoutes.has(relative)) fail(relative + ": unexpected noindex on a public landing page");
+  if (intentionalNoindexRoutes.has(relative) && !hasNoindex) fail(relative + ": utility or out-of-scope route must remain noindex");
   if (!isPrivateRoute && !isNotFoundRoute) {
     const anchors = [...html.matchAll(/<a\b[^>]*>/gi)].map((match) => match[0]);
     for (const anchor of anchors) {
