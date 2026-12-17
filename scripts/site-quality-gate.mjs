@@ -129,8 +129,8 @@ if (fs.existsSync(layoutSourcePath) && /15\s+oct(?:\.|obre)?\s+2026|15\.\s+Okt\.
 else if (fs.existsSync(layoutSourcePath)) pass("Multilingual fallback copy avoids stale TZS exchange-rate estimates");
 if (fs.existsSync(layoutSourcePath) && read(layoutSourcePath).includes('mailto:hello@materunihosts.com')) pass("Verified public email is present as a clickable footer contact");
 else fail("Public footer must include the verified hello@materunihosts.com contact email");
-if (fs.existsSync(layoutSourcePath) && read(layoutSourcePath).includes('"email": "hello@materunihosts.com"') && fs.existsSync(businessSchemaPath) && read(businessSchemaPath).includes('"email": "hello@materunihosts.com"')) pass("Verified email is present in TourOperator and LocalBusiness structured data");
-else fail("Verified email must be present in both public business structured-data sources");
+if (fs.existsSync(layoutSourcePath) && read(layoutSourcePath).includes('"email": "hello@materunihosts.com"') && fs.existsSync(businessSchemaPath) && !read(businessSchemaPath).includes('"@type": "LocalBusiness"')) pass("Verified email is present in the single global business entity; supporting schema has no duplicate LocalBusiness");
+else fail("Global business schema must include the verified email and supporting schema must not duplicate LocalBusiness");
 
 const aboutUsFile = routeFile("/about-us");
 if (aboutUsFile) {
