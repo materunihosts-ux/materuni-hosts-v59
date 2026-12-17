@@ -334,7 +334,7 @@ function simplifyDocumentStudio(){
  [...form.children].forEach(node=>{if(node.classList?.contains("doc-step-title")){node.remove();return}const ids=[...node.querySelectorAll("[id]")].map(x=>x.id);if(ids.some(id=>core.has(id)))quick.append(node);else advanced.append(node)});
  const intro=form.querySelector(".doc-quick-intro");if(intro)intro.after(quick);else form.prepend(quick);
  const status=el("doc-payment-status");if(status&&!status.value)status.value="unpaid";
- const reference=el("doc-reference");if(reference&&!reference.value){const d=new Date();const ymd=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Dar_es_Salaam",year:"numeric",month:"2-digit",day:"2-digit"}).format(d).replaceAll("-","");reference.value="MH-"+ymd+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}
+ const reference=el("doc-reference");if(reference)reference.required=false;if(reference&&!reference.value){const d=new Date();const ymd=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Dar_es_Salaam",year:"numeric",month:"2-digit",day:"2-digit"}).format(d).replaceAll("-","");reference.value="MH-"+ymd+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}
  const type=el("doc-type");if(type)type.addEventListener("change",()=>{const title=el("doc-title");if(title&&!title.dataset.edited)title.value=type.options[type.selectedIndex].textContent.replace(/^\\d+\\s*[·.-]\\s*/,"")});
  const title=el("doc-title");if(title)title.addEventListener("input",()=>title.dataset.edited="true");
  const lines=el("doc-lines");if(lines)lines.placeholder="Example: Materuni Waterfall & Village | 2 | 40";
