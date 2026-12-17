@@ -470,7 +470,7 @@ el("export-rates-csv").addEventListener("click",downloadCsv);
 
 function getTodayString(){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Dar_es_Salaam",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));return values.year+"-"+values.month+"-"+values.day}
 function makeDocumentReference(){const d=getTodayString().replaceAll("-","");return "MH-"+d+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}
-function initialiseDocumentDefaults(){if(!el("doc-date").value)el("doc-date").value=getTodayString();if(!el("doc-reference").value)el("doc-reference").value=makeDocumentReference();if(!el("doc-payment-status").value)el("doc-payment-status").value="unpaid"}
+function initialiseDocumentDefaults(){if(!el("doc-date").value)el("doc-date").value=getTodayString();if(!el("doc-reference").value)el("doc-reference").value=makeDocumentReference();if(!el("doc-payment-status").value)el("doc-payment-status").value="unpaid";if(!el("doc-title").value)el("doc-title").value="Tour quotation & proposal"}
 initialiseDocumentDefaults();
 el("doc-type").addEventListener("change",()=>{const names={quotation:"Tour quotation & proposal",invoice:"Tour invoice",receipt:"Payment receipt",confirmation:"Booking confirmation",itinerary:"Guest itinerary",voucher:"Tour voucher",cancellation:"Cancellation & refund statement",statement:"Customer account statement",supplier_record:"Supplier payment record",guide_assignment:"Guide assignment sheet",daily_report:"Daily operations manifest",monthly_report:"Monthly financial summary",registration:"Guest registration & safety briefing",price_list:"Confidential partner price schedule"};if(!el("doc-title").value.trim())el("doc-title").value=names[el("doc-type").value]||"";});
 
@@ -536,6 +536,7 @@ function startBlankDocument(type, audience){
  el("doc-language").value="en";
  el("doc-currency").value="USD";
  prepareDocumentTemplate();
+ el("doc-type").dispatchEvent(new Event("change"));
 }
 [
  ["quotation","quotation","guest"],["invoice","invoice","guest"],
