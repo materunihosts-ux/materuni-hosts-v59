@@ -1,12 +1,12 @@
 User-agent: *
 Allow: /
 
-# Keep private administration and API endpoints out of search
-Disallow: /admin
-Disallow: /admin/
-Disallow: /api/
+# Admin pages publish noindex,nofollow so search engines can see the directive.
+# Authentication and server-side authorization protect private admin data.
+# robots.txt is not an access-control mechanism.
 
-# Temporary internal assets are not public landing pages
+# Keep API endpoints and temporary internal assets out of search
+Disallow: /api/
 Disallow: /assets/aistudio/
 Disallow: /.tempmediaStorage/
 
