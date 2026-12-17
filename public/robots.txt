@@ -2,8 +2,8 @@ User-agent: *
 Allow: /
 
 # Admin pages publish noindex,nofollow so search engines can see the directive.
-# Authentication and server-side authorization protect private admin data.
-# robots.txt is not an access-control mechanism.
+# Do not use robots.txt as access control; protect private data with authentication
+# and database policies.
 
 # Keep API endpoints and temporary internal assets out of search
 Disallow: /api/
