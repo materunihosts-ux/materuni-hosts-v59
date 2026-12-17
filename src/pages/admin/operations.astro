@@ -938,22 +938,19 @@ el("document-form").addEventListener("submit",ev=>{
   try{
    const docx=await loadDocLib("https://unpkg.com/docx@8.5.0/build/index.umd.js","docx");
    const {Document,Packer,Paragraph,TextRun,Header,Footer,AlignmentType,HeadingLevel}=docx;
-
+   const heading=(label)=>new Paragraph({children:[new TextRun({text:label,bold:true,color:"48263D",size:23})],spacing:{before:260,after:100},border:{bottom:{style:"single",size:5,color:"B58A45",space:5}}});
+   const body=(text)=>new Paragraph({text,spacing:{after:100,line:276}});
    const children=[
-    new Paragraph({text:coName,heading:HeadingLevel.HEADING_1,alignment:AlignmentType.CENTER}),
-    new Paragraph({text:coSubtitle,alignment:AlignmentType.CENTER}),
-    new Paragraph({text:(docTypeLabels[type]?.[lang]||"TOUR DOCUMENT")+" · REF: "+ref,heading:HeadingLevel.HEADING_2,alignment:AlignmentType.CENTER}),
-    new Paragraph({text:title,heading:HeadingLevel.TITLE,alignment:AlignmentType.CENTER}),
-    new Paragraph({children:[
-     new TextRun({text:"Guest / Agency: ",bold:true}),new TextRun(recipient),
-     new TextRun({text:"   |   Date: ",bold:true}),new TextRun(date),
-     new TextRun({text:"   |   Pax: ",bold:true}),new TextRun(pax)
-    ]}),
-    new Paragraph({children:[
-     new TextRun({text:"Meeting Point: ",bold:true}),new TextRun(meetingPoint),
-     new TextRun({text:"   |   Host: ",bold:true}),new TextRun(host)
-    ]}),
-    new Paragraph({text:"ITEMIZED SERVICES & SCHEDULE",heading:HeadingLevel.HEADING_3})
+    new Paragraph({children:[new TextRun({text:coName,bold:true,color:"48263D",size:34,font:"Georgia"})],alignment:AlignmentType.CENTER,spacing:{after:60}}),
+    new Paragraph({children:[new TextRun({text:coSubtitle,color:"A4472D",bold:true,size:16})],alignment:AlignmentType.CENTER,spacing:{after:220}}),
+    new Paragraph({children:[new TextRun({text:(docTypeLabels[type]?.[lang]||"TOUR DOCUMENT")+"  ·  REF: "+ref,bold:true,color:"6F3428",size:20})],alignment:AlignmentType.CENTER,spacing:{after:100}}),
+    new Paragraph({children:[new TextRun({text:title,bold:true,color:"24211D",size:32,font:"Georgia"})],alignment:AlignmentType.CENTER,spacing:{after:260}}),
+    heading("GUEST & SERVICE DETAILS"),
+    body("Guest / Agency: "+recipient),
+    body("Email: "+(email||"—")+"   |   Phone: "+(phone||"—")+"   |   Country: "+(country||"—")),
+    body("Travel date: "+date+"   |   Party size: "+(pax||"—")+"   |   Time / duration: "+(timing||"—")),
+    body("Meeting point: "+(meetingPoint||"To be confirmed")+"   |   Lead host: "+(host||"To be confirmed")),
+    heading("ITEMIZED SERVICES & SCHEDULE")
    ];
 
    parsedItems.forEach(item=>{
@@ -965,9 +962,13 @@ el("document-form").addEventListener("submit",ev=>{
     }));
    });
 
-   children.push(new Paragraph({text:"FINANCIAL SUMMARY",heading:HeadingLevel.HEADING_3}));
-   children.push(new Paragraph({children:[new TextRun({text:"Subtotal: "+currency+" "+total.toFixed(2)+(taxAmount>0?"  |  Tax / levy: "+currency+" "+taxAmount.toFixed(2):"")+"  |  Total: "+currency+" "+grandTotal.toFixed(2)+"  |  Paid: "+currency+" "+paid.toFixed(2)+"  |  Balance Due: "+currency+" "+balance.toFixed(2),bold:true})]}));
-   children.push(new Paragraph({children:[new TextRun({text:"Status: "+(statusLabels[paymentStatus]||paymentStatus),bold:true})]}));
+   children.push(heading("FINANCIAL SUMMARY"));
+   children.push(body("Subtotal: "+currency+" "+total.toFixed(2)));
+   if(taxAmount>0)children.push(body((taxLabel||"Tax / levy")+": "+currency+" "+taxAmount.toFixed(2)));
+   children.push(new Paragraph({children:[new TextRun({text:"TOTAL: "+currency+" "+grandTotal.toFixed(2),bold:true,color:"48263D",size:26})],spacing:{before:100,after:100}}));
+   children.push(body("Amount received: "+currency+" "+paid.toFixed(2)+"   |   Balance due: "+currency+" "+balance.toFixed(2)));
+   children.push(body("Payment status: "+(statusLabels[paymentStatus]||paymentStatus)));
+   if(paymentMethod)children.push(body("Payment method: "+paymentMethod));
 
    if((isInvoice || isVoucher) && (bankName||bankAccount||bankSwift||bankMpesa||bankCash)){
     children.push(new Paragraph({text:"PAYMENT INSTRUCTIONS",heading:HeadingLevel.HEADING_3}));
@@ -976,24 +977,20 @@ el("document-form").addEventListener("submit",ev=>{
     if(bankCash)children.push(new Paragraph({text:"Cash: "+bankCash}));
    }
 
-   if(inclusions.length){
-    children.push(new Paragraph({text:"WHAT IS INCLUDED",heading:HeadingLevel.HEADING_3}));
-    inclusions.forEach(inc=>children.push(new Paragraph({text:"• "+inc})));
-   }
-   if(advice){
-    children.push(new Paragraph({text:"TRAVELLER GUIDANCE & WHAT TO BRING",heading:HeadingLevel.HEADING_3}));
-    advice.split(/\r?\n/).forEach(a=>children.push(new Paragraph({text:a})));
-   }
-   if(terms){
-    children.push(new Paragraph({text:"TERMS & REMITTANCE",heading:HeadingLevel.HEADING_3}));
-    terms.split(/\r?\n/).forEach(t=>children.push(new Paragraph({text:t})));
-   }
+   if(inclusions.length){children.push(heading("WHAT IS INCLUDED"));inclusions.forEach(inc=>children.push(body("•  "+inc)));}
+   if(exclusions.length){children.push(heading("NOT INCLUDED"));exclusions.forEach(exc=>children.push(body("•  "+exc)));}
+   if(advice){children.push(heading("TRAVELLER GUIDANCE"));advice.split(/\r?\n/).forEach(a=>children.push(body(a)));}
+   if(terms){children.push(heading("TERMS & CANCELLATION POLICY"));terms.split(/\r?\n/).forEach(t=>children.push(body(t)));}
+   children.push(new Paragraph({text:"",spacing:{before:250,after:250}}));
+   children.push(body("Prepared by "+signatoryName+" · "+signatoryTitle+" · "+coName));
+   children.push(body(coAddress+" · "+coEmail+" · "+coPhone+" · "+coWebsite));
+   children.push(new Paragraph({children:[new TextRun({text:brandTagline,italics:true,color:"A4472D",size:18,font:"Georgia"})],alignment:AlignmentType.CENTER,spacing:{before:180,after:80}}));
 
    const doc=new Document({
     sections:[{
-     properties:{page:{size:{width:11906,height:16838},margin:{top:850,right:850,bottom:850,left:850}}},
-     headers:{default:new Header({children:[new Paragraph({text:coName+"  |  "+brandTagline,alignment:AlignmentType.CENTER})]})},
-     footers:{default:new Footer({children:[new Paragraph({text:coAddress+"  |  "+coEmail+"  |  "+coPhone,alignment:AlignmentType.CENTER})]})},
+     properties:{page:{size:{width:11906,height:16838},margin:{top:1050,right:1050,bottom:1050,left:1050}}},
+     headers:{default:new Header({children:[new Paragraph({children:[new TextRun({text:coName+"  ·  "+brandTagline,bold:true,color:"48263D",size:16})],alignment:AlignmentType.CENTER,border:{bottom:{style:"single",size:6,color:"B58A45",space:6}}})]})},
+     footers:{default:new Footer({children:[new Paragraph({children:[new TextRun({text:coAddress+"  |  "+coEmail+"  |  "+coPhone,color:"6F3428",size:14})],alignment:AlignmentType.CENTER})]})},
      children
     }]
    });
