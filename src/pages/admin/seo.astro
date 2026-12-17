@@ -52,6 +52,21 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
       </div>
     </div>
 
+    <!-- Live Website Crawl -->
+    <div class="booking-panel live-crawl-panel" style="margin-top:1.5rem">
+      <div class="section-heading">
+        <div><span class="eyebrow">LIVE WEBSITE CRAWL · REAL HTTP CHECKS</span><h2>On-page SEO Intelligence</h2>
+        <p class="muted">Checks published pages directly: HTTP status, title, description, canonical, H1, indexability, language and social metadata. This is a live crawl, not a simulated score.</p></div>
+        <button class="button" id="live-crawl-btn" type="button">Run live crawl</button>
+      </div>
+      <div class="crawl-summary" aria-live="polite">
+        <div><span>Pages checked</span><strong id="crawl-checked">—</strong></div><div><span>Healthy pages</span><strong id="crawl-healthy">—</strong></div>
+        <div><span>Issues found</span><strong id="crawl-issues">—</strong></div><div><span>Average score</span><strong id="crawl-score">—</strong></div>
+      </div>
+      <p class="muted" id="crawl-feedback" role="status" aria-live="polite">Run a live crawl to inspect the current published website.</p>
+      <div class="crawl-table-wrap"><table class="crawl-table"><thead><tr><th>Page</th><th>HTTP</th><th>SEO score</th><th>Findings</th><th>Open</th></tr></thead><tbody id="crawl-results"><tr><td colspan="5">No crawl has been run yet.</td></tr></tbody></table></div>
+    </div>
+
     <!-- Route Selector & Editor -->
     <div class="seo-layout-grid" style="margin-top:1.5rem">
       <!-- Route List Sidebar -->
@@ -331,6 +346,16 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     grid-template-columns: 1fr;
   }
 }
+
+.crawl-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.crawl-summary>div{padding:14px;border:1px solid #e6dfd3;border-radius:11px;background:#faf7f2}
+.crawl-summary span{display:block;font-size:12px;color:#687267}.crawl-summary strong{display:block;margin-top:5px;font-size:24px;color:#1a3322}
+.crawl-table-wrap{overflow-x:auto;margin-top:12px}.crawl-table{width:100%;border-collapse:collapse;font-size:13px}
+.crawl-table th,.crawl-table td{text-align:left;padding:11px 9px;border-bottom:1px solid #e6dfd3;vertical-align:top}
+.crawl-table th{font-size:11px;text-transform:uppercase;color:#687267;white-space:nowrap}.crawl-table td:nth-child(4){min-width:260px;white-space:normal}
+.crawl-table a{color:#1a3322;font-weight:700}.crawl-good{color:#26733c;font-weight:700}.crawl-warn{color:#9a6a13;font-weight:700}.crawl-bad{color:#a6382e;font-weight:700}
+@media(max-width:650px){.crawl-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.crawl-table{min-width:650px}}
+
 </style>
 
 <script>
@@ -755,9 +780,48 @@ el("logout")?.addEventListener("click", async () => {
   el("login-form").reset();
 });
 
-el("run-audit-btn")?.addEventListener("click", () => {
-  updateHealthStats();
-  el("save-feedback").textContent = "Audit refreshed. All 14 routes evaluated.";
-});
+// Live browser-based crawler: fetches published HTML and evaluates real page metadata.
+const crawlRoutes = ["/","/about-us","/about","/accommodation","/booking","/camping","/chagga-cultural-tour","/chemka-hot-springs","/day-trips","/experiences","/faq","/itinerary","/marangu-day-hike","/materuni-camping","/materuni-coffee-tour","/materuni-waterfall-tour","/moshi-day-trips","/privacy","/reviews","/sustainability","/terms","/travel-guide","/work-with-us"];
+const crawlChecks = [
+  ["Title tag",d=>{const v=d.querySelector("title")?.textContent?.trim()||"";return v.length>=30&&v.length<=60;}],
+  ["Meta description",d=>{const v=d.querySelector('meta[name="description"]')?.content?.trim()||"";return v.length>=120&&v.length<=160;}],
+  ["Canonical URL",d=>{const v=d.querySelector('link[rel="canonical"]')?.href||"";return !!v&&new URL(v).origin===location.origin;}],
+  ["Single H1",d=>d.querySelectorAll("h1").length===1],
+  ["Indexability",d=>!/noindex/i.test(d.querySelector('meta[name="robots"]')?.content||"")],
+  ["Open Graph title",d=>!!d.querySelector('meta[property="og:title"]')?.content?.trim()],
+  ["Open Graph image",d=>!!d.querySelector('meta[property="og:image"]')?.content?.trim()],
+  ["HTML language",d=>!!d.documentElement.getAttribute("lang")]
+];
+function crawlCell(row,value,cls=""){const td=document.createElement("td");td.textContent=value;if(cls)td.className=cls;row.append(td);}
+async function inspectPage(path){
+  try{
+    const response=await fetch(new URL(path,location.origin).href,{credentials:"same-origin",cache:"no-store",redirect:"follow"});
+    const html=await response.text(),doc=new DOMParser().parseFromString(html,"text/html"),findings=[];
+    if(!response.ok)findings.push("HTTP response is not successful");
+    for(const [label,check] of crawlChecks){try{if(!check(doc))findings.push(label+" missing or outside recommended range");}catch{findings.push(label+" could not be checked");}}
+    return {path,status:response.status,score:Math.round(Math.max(0,crawlChecks.length+1-findings.length)/(crawlChecks.length+1)*100),findings,ok:response.ok&&!findings.length};
+  }catch(error){return {path,status:"ERR",score:0,findings:["Page could not be fetched: "+(error?.message||"network error")],ok:false};}
+}
+async function runLiveCrawl(){
+  const button=el("live-crawl-btn"),body=el("crawl-results");button.disabled=true;body.replaceChildren();
+  el("crawl-feedback").textContent="Crawling "+crawlRoutes.length+" published pages…";
+  const results=[];
+  for(let i=0;i<crawlRoutes.length;i+=4){results.push(...await Promise.all(crawlRoutes.slice(i,i+4).map(inspectPage)));el("crawl-feedback").textContent="Checked "+results.length+" of "+crawlRoutes.length+" pages…";}
+  let score=0,issues=0,healthy=0;
+  for(const result of results){
+    score+=result.score;issues+=result.findings.length;if(result.ok)healthy++;
+    const tr=document.createElement("tr");crawlCell(tr,result.path);crawlCell(tr,String(result.status),result.status===200?"crawl-good":"crawl-bad");
+    crawlCell(tr,result.score+"%",result.score>=85?"crawl-good":result.score>=65?"crawl-warn":"crawl-bad");
+    crawlCell(tr,result.findings.length?result.findings.join("; "):"No issues detected");
+    const td=document.createElement("td"),a=document.createElement("a");a.href=result.path;a.target="_blank";a.rel="noopener";a.textContent="View ↗";td.append(a);tr.append(td);body.append(tr);
+  }
+  el("crawl-checked").textContent=results.length;el("crawl-healthy").textContent=healthy;el("crawl-issues").textContent=issues;
+  el("crawl-score").textContent=Math.round(score/results.length)+"%";
+  el("crawl-feedback").textContent="Completed "+new Date().toLocaleString()+". These are live HTML checks; Google indexing and Core Web Vitals need Search Console/PageSpeed data.";
+  button.disabled=false;
+}
+el("live-crawl-btn")?.addEventListener("click",runLiveCrawl);
+el("run-audit-btn")?.addEventListener("click",()=>{updateHealthStats();runLiveCrawl();});
+
 </script>
 </SiteLayout>
