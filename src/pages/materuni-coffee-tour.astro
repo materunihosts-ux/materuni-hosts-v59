@@ -1,14 +1,12 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { Image, getImage } from "astro:assets";
-import LocalBusinessSchema from "../components/LocalBusinessSchema.astro";
 const coffeeHero = "https://sskmzswoeljxwojcszta.supabase.co/storage/v1/object/public/materuni-images/coffee_image/1791994933291-materuni-coffe-picking-lesson.jpg";
 const optimizedCoffeeHero = await getImage({ src: coffeeHero, width: 1200, height: 900, format: "webp", quality: 78 });
 const serviceData = {"@context":"https://schema.org","@type":"Service","name":"Materuni Coffee Tour","serviceType":"Traditional Chagga coffee-making experience","description":"A hands-on Chagga coffee experience in Materuni Village near Moshi, Tanzania, hosted by local people. Learn about coffee growing, roasting, grinding, brewing and tasting.","provider":{"@type":"TourOperator","name":"Materuni Hosts","url":"https://materunihosts.com/"},"areaServed":{"@type":"Place","name":"Materuni Village, Kilimanjaro Region, Tanzania"},"offers":{"@type":"Offer","price":"36","priceCurrency":"USD","url":"https://materunihosts.com/booking?source=materuni-coffee-tour&experience=coffee","description":"Published price per person. Confirm the current inclusions and date availability with your host."},"url":"https://materunihosts.com/materuni-coffee-tour"};
 const faqData = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Where does the Materuni coffee tour take place?","acceptedAnswer":{"@type":"Answer","text":"The experience takes place in Materuni Village, in the Kilimanjaro Region near Moshi, Tanzania."}},{"@type":"Question","name":"Can I learn to roast and grind coffee?","acceptedAnswer":{"@type":"Answer","text":"Yes. The experience is hands-on and includes learning about roasting, grinding and preparing coffee with your hosts."}},{"@type":"Question","name":"How do I book a Materuni coffee tour?","acceptedAnswer":{"@type":"Answer","text":"Send a booking request through the Materuni Hosts website or contact the team on WhatsApp. Your host will confirm availability and arrangements."}}]};
 ---
 <SiteLayout title="Materuni Coffee Tour in Materuni Village | Chagga Coffee" description="Join a Materuni coffee tour near Moshi, Tanzania. Learn Chagga coffee traditions in Materuni Village, from growing and roasting to grinding, brewing and tasting." preloadImage={optimizedCoffeeHero.src}>
-<LocalBusinessSchema />
 <script type="application/ld+json" set:html={JSON.stringify(serviceData)} />
 <script type="application/ld+json" set:html={JSON.stringify(faqData)} />
 <main class="landing">
