@@ -3,7 +3,7 @@ import SiteLayout from "../layouts/SiteLayout.astro";
 import { supabaseUrl } from "../lib/supabase-public";
 const reviewsPreview = `${supabaseUrl}/storage/v1/object/public/materuni-images/story_image/1791995912146-materuni-community.jpg`;
 ---
-<SiteLayout title="Materuni Hosts Reviews | Guest Feedback & Google Reviews" description="Explore independent guest feedback for Materuni Hosts, find our Google and TripAdvisor profiles, and share your own experience in Materuni Village, Tanzania." preloadImage={reviewsPreview}>
+<SiteLayout title="Materuni Hosts Reviews | Guest Feedback & Google Reviews" description="Read guest feedback about Materuni Hosts, visit our Google and TripAdvisor profiles, and share your Materuni Village experience." preloadImage={reviewsPreview}>
 <section class="media-hero" aria-labelledby="reviews-title"><div><span class="eyebrow">GUEST STORIES</span><h1 id="reviews-title">What our guests say</h1><p>Genuine feedback from travellers who have walked our village trails, roasted coffee by the fire, and stayed with local Chagga hosts in Materuni.</p><div class="hero-rating-badge"><span class="stars">★★★★★</span><strong>Independent Guest Reviews</strong><span>TripAdvisor & Google</span></div></div><img src={reviewsPreview} alt="Materuni community life and local hosts" width="1200" height="900" loading="eager" fetchpriority="high" decoding="async" /></section>
 <section class="section">
   <div class="reviews-intro-wrap">
