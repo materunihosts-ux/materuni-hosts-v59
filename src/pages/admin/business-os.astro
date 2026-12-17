@@ -35,7 +35,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
       <a class="nav-item active" href="/admin/business-os"><span>⌂</span> Overview</a>
       <a class="nav-item" href="/admin/bookings"><span>▦</span> Bookings</a>
       <a class="nav-item" href="/admin/conversations"><span>◌</span> Guest inbox</a>
-      <a class="nav-item" href="/admin/availability"><span>◷</span> Tour availability</a><a class="nav-item" href="/admin/operations"><span>▧</span> Commercial rates & docs</a>
+      <a class="nav-item" href="/admin/availability"><span>◷</span> Tour availability</a><a class="nav-item" href="/admin/operations#rates"><span>▧</span> Partner rate plans</a>
+      <a class="nav-item" href="/admin/operations#documents"><span>▤</span> Official Documents Studio</a>
       <div class="nav-label nav-label-spaced">GROWTH ENGINE</div>
       <a class="nav-item" href="/admin/marketing"><span>↗</span> Marketing & SEO studio</a>
       <a class="nav-item" href="/admin/seo"><span>⌕</span> SEO metadata</a>
@@ -51,10 +52,10 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
     <section class="main-area">
       <header class="topbar"><div class="mobile-brand"><span class="brand-mark">MH</span><b>Materuni Hosts</b></div><div class="breadcrumb">Business OS <span>/</span> Overview <span class="today-label" id="today-label"></span></div><div class="top-actions"><span class="secure-label">● Private workspace</span><span class="avatar" aria-hidden="true">MH</span><button id="logout-mobile" class="mobile-logout" type="button">Sign out</button></div></header>
       <main class="content">
-        <div class="page-heading"><div><p class="eyebrow">BUSINESS COMMAND CENTER</p><h1>Good to have you back.</h1><p class="muted">Your daily operations, growth work and business intelligence in one calm workspace.</p></div><a class="outline-button" href="/admin">Manage public website ↗</a></div>
+        <div class="page-heading"><div><p class="eyebrow">BUSINESS COMMAND CENTER</p><h1>Good to have you back.</h1><p class="muted">Your daily operations, growth work and business intelligence in one calm workspace.</p></div></div>
 
         <section class="hero-panel">
-          <div class="hero-copy"><span class="hero-kicker">YOUR BUSINESS, CONNECTED</span><h2>More clarity.<br/><em>Less busywork.</em></h2><p>Manage bookings, guest enquiries and growth work here. Use the separate Public Website Dashboard to edit public pages, photos, experience descriptions and website settings.</p><a href="/admin/ai" class="hero-link">Talk to your AI assistant <span>→</span></a></div>
+          <div class="hero-copy"><span class="hero-kicker">YOUR BUSINESS, CONNECTED</span><h2>More clarity.<br/><em>Less busywork.</em></h2><p>Manage bookings, guest enquiries and growth work here. Use the separate Public Website Dashboard to edit public pages, photos, experience descriptions and website settings.</p></div>
           <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="sun-disc"></div><div class="hill hill-back"></div><div class="hill hill-front"></div><div class="art-caption">MATERUNI<br/><small>AT THE FOOT OF KILIMANJARO</small></div></div>
         </section>
 
@@ -64,17 +65,18 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
         <section class="task-grid searchable-workspace">
           <a class="task-card task-main" href="/admin/bookings"><span class="task-icon">▦</span><span class="task-arrow">↗</span><h3>Manage bookings</h3><p>Review guest requests, confirm dates and manage upcoming experiences.</p><b>Open bookings <span>→</span></b></a>
           <a class="task-card" href="/admin/conversations"><span class="task-icon">◌</span><span class="task-arrow">↗</span><h3>Guest conversations</h3><p>Review website concierge conversations and mark enquiries that need a human follow-up. This is an inbox, not a full CRM pipeline.</p><b>Open inbox <span>→</span></b></a>
-          <a class="task-card" href="/admin/availability"><span class="task-icon">◷</span><span class="task-arrow">↗</span><h3>Tour availability</h3><p>Publish dates, set or adjust guest capacity, and open or close booking slots.</p><b>Manage availability <span>→</span></b></a><a class="task-card" href="/admin/operations"><span class="task-icon">▧</span><span class="task-arrow">↗</span><h3>Commercial rates & documents</h3><p>Manage private partner rate plans, quotations and invoices. Public experience prices stay in the website dashboard.</p><b>Open commercial tools <span>→</span></b></a>
+          <a class="task-card" href="/admin/availability"><span class="task-icon">◷</span><span class="task-arrow">↗</span><h3>Tour availability</h3><p>Publish dates, set or adjust guest capacity, and open or close booking slots.</p><b>Manage availability <span>→</span></b></a><a class="task-card" href="/admin/operations#rates"><span class="task-icon">▧</span><span class="task-arrow">↗</span><h3>Partner rate plans</h3><p>Create and manage private Retail, STO, Net and agent contract rates. Public tour prices remain in the Website Dashboard.</p><b>Manage rate plans <span>→</span></b></a>
+          <a class="task-card" href="/admin/operations#documents"><span class="task-icon">▤</span><span class="task-arrow">↗</span><h3>Official Documents Studio</h3><p>Prepare guest quotations, invoices, receipts, booking confirmations, itineraries, vouchers and operational documents.</p><b>Open Documents Studio <span>→</span></b></a>
         </section>
 
 
         <section class="growth-section" aria-labelledby="growth-heading">
-          <div class="section-heading"><div><p class="eyebrow">GROWTH & MARKETING COMMAND CENTER</p><h2 id="growth-heading">Find opportunities. Fix issues. Grow steadily.</h2></div><span class="section-note">SEO workflow · guest operations</span></div>
+          <div class="section-heading"><div><p class="eyebrow">GROWTH & MARKETING COMMAND CENTER</p><h2 id="growth-heading">One growth workspace. Clear priorities. Measurable progress.</h2></div><span class="section-note">SEO, content & reporting</span></div>
           <div class="growth-grid searchable-workspace">
-            <a class="growth-card growth-feature" href="/admin/marketing"><span class="growth-tag">SEO INTELLIGENCE</span><strong>Website visibility & SEO</strong><p>Run on-page audits, identify technical issues and prepare keyword-led content briefs.</p><span class="growth-action">Open SEO studio ↗</span></a>
+            <a class="growth-card growth-feature" href="/admin/marketing"><span class="growth-tag">SEO INTELLIGENCE</span><strong>Website visibility & SEO</strong><p>Run website audits, prepare keyword research briefs and create content drafts in one growth workspace.</p><span class="growth-action">Open SEO studio ↗</span></a>
             <a class="growth-card" href="/admin/seo"><span class="growth-icon">⌕</span><strong>SEO metadata editor</strong><p>Improve page titles, descriptions, canonical URLs and social sharing previews.</p><span class="growth-action">Edit page metadata ↗</span></a>
             
-            <a class="growth-card" href="/admin/marketing"><span class="growth-icon">✳</span><strong>Content drafts & research</strong><p>Prepare article drafts and research outlines. Social scheduling and campaign sending are not connected.</p><span class="growth-action">Open marketing ↗</span></a>
+            
             <a class="growth-card" href="/admin/approvals"><span class="growth-icon">✓</span><strong>Approval safeguards</strong><p>Review the approval policy and safety rules. A live approval queue is not connected yet.</p><span class="growth-action">Review approvals ↗</span></a>
             <a class="growth-card" href="/admin/analytics"><span class="growth-icon">⌁</span><strong>Booking performance</strong><p>Review booking demand, guest counts and tagged enquiry sources from connected records.</p><span class="growth-action">View insights ↗</span></a>
           </div>
