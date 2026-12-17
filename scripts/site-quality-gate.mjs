@@ -46,8 +46,12 @@ else pass("Sitemap is present");
 if (!fs.existsSync(robotsPath)) fail("Missing dist/robots.txt");
 else {
   const robots = read(robotsPath);
-  if (!/Disallow:\s*\/admin\//i.test(robots)) fail("robots.txt must disallow /admin/");
-  else pass("Private admin route is excluded in robots.txt");
+  if (/Disallow:\s*\/admin(?:\/|\s|$)/i.test(robots)) fail("robots.txt must not block /admin; Googlebot needs to see the admin noindex directive");
+  else pass("Admin routes remain crawlable so search engines can process noindex,nofollow");
+  if (!/Sitemap:\s*https:\/\/materunihosts\.com\/sitemap\.xml/i.test(robots)) fail("robots.txt must declare the canonical XML sitemap");
+  else pass("robots.txt declares the canonical XML sitemap");
+  if (!/^Allow:\s*\/$/im.test(robots)) fail("robots.txt must explicitly allow public-site crawling");
+  else pass("robots.txt explicitly allows public-site crawling");
 }
 
 const expectedRoutes = [
@@ -189,9 +193,18 @@ if (fs.existsSync(sitemapPath)) {
     let pathname;
     try { pathname = new URL(url).pathname; }
     catch { fail("Invalid sitemap URL: " + url); continue; }
-    if (!routeFile(pathname)) fail("Sitemap route has no built HTML page: " + pathname);
+    const pageFile = routeFile(pathname);
+    if (!pageFile) fail("Sitemap route has no built HTML page: " + pathname);
+    else {
+      const pageHtml = read(pageFile);
+      const canonicalMatch = pageHtml.match(/<link\\s+rel=["']canonical["']\\s+href=["']([^"']+)["']/i);
+      if (!canonicalMatch) fail("Sitemap route is missing its canonical link: " + pathname);
+      else if (canonicalMatch[1] !== url) fail("Sitemap URL and page canonical do not match: " + pathname + " (" + canonicalMatch[1] + ")");
+      if (/<meta\\s+name=["']robots["']\\s+content=["'][^"']*noindex/i.test(pageHtml)) fail("Noindex page must not appear in sitemap.xml: " + pathname);
+    }
   }
-  if (urls.length) pass("All " + urls.length + " sitemap URLs resolve to built pages");
+  if (new Set(urls).size !== urls.length) fail("Sitemap contains duplicate URLs");
+  if (urls.length) pass("All " + urls.length + " sitemap URLs resolve to indexable pages with matching canonical URLs");
 
   const sitemapPaths = new Set(urls.map((url) => {
     const pathname = new URL(url).pathname;
