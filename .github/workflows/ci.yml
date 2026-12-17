@@ -1,8 +1,6 @@
 name: Website build and quality gate
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
 
