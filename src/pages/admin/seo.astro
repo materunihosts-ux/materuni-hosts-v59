@@ -75,7 +75,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
           <h2>Broken Link Detector</h2>
           <p class="muted">Scans internal page links, images and files on the live website. External links are listed separately when browser security prevents a reliable status check.</p>
         </div>
-        <button class="button" id="broken-link-scan-btn" type="button">Scan broken links</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button" id="broken-link-scan-btn" type="button">Scan broken links</button><button class="button button-secondary" id="broken-link-export-btn" type="button" disabled>Export CSV</button></div>
       </div>
       <div class="crawl-summary" aria-live="polite">
         <div><span>Internal URLs checked</span><strong id="links-checked">—</strong></div>
@@ -84,7 +84,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
         <div><span>External URLs</span><strong id="links-external">—</strong></div>
       </div>
       <p class="muted" id="broken-link-feedback" role="status" aria-live="polite">Run a scan to find broken internal links and missing page anchors.</p>
-      <div class="crawl-table-wrap"><table class="crawl-table"><thead><tr><th>Source page</th><th>Broken URL</th><th>Type</th><th>Status / finding</th><th>Open</th></tr></thead><tbody id="broken-link-results"><tr><td colspan="5">No link scan has been run yet.</td></tr></tbody></table></div>
+      <div class="crawl-table-wrap"><table class="crawl-table"><thead><tr><th>Source page</th><th>Broken URL</th><th>Type</th><th>Status / finding</th><th>Possible replacement</th><th>Open</th></tr></thead><tbody id="broken-link-results"><tr><td colspan="6">No link scan has been run yet.</td></tr></tbody></table></div>
       <p class="muted" style="font-size:12px;margin-top:10px">Safety: this first release reports confirmed issues only. It does not rewrite live links automatically, because changing a URL without confirming its replacement can break bookings or important pages.</p>
     </div>
 
@@ -804,6 +804,22 @@ el("logout")?.addEventListener("click", async () => {
 
 // Live browser-based crawler: fetches published HTML and evaluates real page metadata.
 const crawlRoutes = ["/","/about-us","/about","/accommodation","/booking","/camping","/chagga-cultural-tour","/chemka-hot-springs","/day-trips","/experiences","/faq","/itinerary","/marangu-day-hike","/materuni-camping","/materuni-coffee-tour","/materuni-waterfall-tour","/moshi-day-trips","/privacy","/reviews","/sustainability","/terms","/travel-guide","/work-with-us"];
+async function discoverCrawlRoutes(){
+  const routes=new Set(crawlRoutes);
+  try{
+    const response=await fetch("/sitemap.xml",{cache:"no-store"});
+    if(response.ok){
+      const xml=new DOMParser().parseFromString(await response.text(),"application/xml");
+      for(const node of xml.querySelectorAll("url > loc")){
+        try{
+          const url=new URL(node.textContent.trim());
+          if(url.origin===location.origin&&!url.pathname.startsWith("/admin")&&!url.pathname.startsWith("/api/"))routes.add(url.pathname);
+        }catch{}
+      }
+    }
+  }catch{}
+  return [...routes].sort((a,b)=>a==="/"?-1:a.localeCompare(b));
+}
 const crawlChecks = [
   ["Title tag",d=>{const v=d.querySelector("title")?.textContent?.trim()||"";return v.length>=30&&v.length<=60;}],
   ["Meta description",d=>{const v=d.querySelector('meta[name="description"]')?.content?.trim()||"";return v.length>=120&&v.length<=160;}],
@@ -852,17 +868,34 @@ async function checkInternalUrl(url){
     return {status:response.status,ok:response.ok};
   }catch(error){return {status:"ERR",ok:false,error:error?.message||"Network error"};}
 }
+function pathSimilarity(a,b){
+  const x=a.toLowerCase().replace(/\\/$/,""),y=b.toLowerCase().replace(/\\/$/,"");
+  const row=Array.from({length:y.length+1},(_,i)=>i);
+  for(let i=1;i<=x.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=y.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(x[i-1]===y[j-1]?0:1));prev=old;}}
+  return 1-row[y.length]/Math.max(x.length,y.length,1);
+}
+function suggestReplacement(raw,routes){
+  let path;try{path=new URL(raw,location.origin).pathname;}catch{return "";}
+  const ranked=routes.map(route=>({route,score:pathSimilarity(path,route)})).sort((a,b)=>b.score-a.score);
+  return ranked[0]&&ranked[0].score>=0.42?ranked[0].route:"";
+}
 function addBrokenRow(body,item){
   const tr=document.createElement("tr");
-  crawlCell(tr,item.source);
-  crawlCell(tr,item.url);
-  crawlCell(tr,item.type);
-  crawlCell(tr,item.finding,item.ok?"crawl-good":"crawl-bad");
+  crawlCell(tr,item.source);crawlCell(tr,item.url);crawlCell(tr,item.type);crawlCell(tr,item.finding,item.ok?"crawl-good":"crawl-bad");
+  crawlCell(tr,item.suggestion?item.suggestion+" (review before changing)":"No confident match");
   const td=document.createElement("td");
   if(item.url.startsWith(location.origin)){const a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener";a.textContent="Open ↗";td.append(a);}
   else td.textContent="External";
   tr.append(td);body.append(tr);
 }
+el("broken-link-export-btn")?.addEventListener("click",()=>{
+  const rows=window.__materuniBrokenLinkReport||[];if(!rows.length)return;
+  const fields=["source","url","type","finding"];
+  const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+  const csv=[fields.join(","),...rows.map(row=>fields.map(key=>quote(row[key])).join(","))].join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="materuni-hosts-broken-links.csv";a.click();URL.revokeObjectURL(url);
+});
 async function runBrokenLinkScan(){
   const button=el("broken-link-scan-btn"),body=el("broken-link-results");
   button.disabled=true;body.replaceChildren();
@@ -877,24 +910,27 @@ async function runBrokenLinkScan(){
       }));
       for(const page of batch){
         sources.push(page.path);
-        const ids=new Set([...page.doc.querySelectorAll("[id]")].map(node=>node.id));
-        for(const link of page.doc.querySelectorAll("a[href],img[src],script[src],link[href],source[src],video[src],audio[src]")){
-          const attr=link.hasAttribute("href")?"href":"src",raw=(link.getAttribute(attr)||"").trim();
+        const ids=new Set([...page.doc.querySelectorAll("[id]")].map(node=>node.id));pageAnchors.set(new URL(page.path,location.origin).pathname,ids);
+        for(const link of page.doc.querySelectorAll("a[href],img[src],script[src],link[href],source[src],video[src],audio[src],iframe[src],form[action]")){
+          const attr=link.hasAttribute("href")?"href":link.hasAttribute("action")?"action":"src",raw=(link.getAttribute(attr)||"").trim();
           if(!raw||raw.startsWith("#")||/^(mailto:|tel:|javascript:|data:)/i.test(raw))continue;
+          if(link.hasAttribute("srcset")){for(const candidate of link.getAttribute("srcset").split(",")){const src=(candidate.trim().split(/\\s+/)[0]||"");if(src)try{const parsed=new URL(src,new URL(page.path,location.origin));if(parsed.origin===location.origin){const k=parsed.origin+parsed.pathname+parsed.search;if(!urlMap.has(k))urlMap.set(k,{url:k,source:page.path,type:"Responsive image"});}else external.add(parsed.origin);}catch{}}}
           let target;try{target=new URL(raw,new URL(page.path,location.origin));}catch{continue;}
           if(!/^https?:$/.test(target.protocol))continue;
           if(target.origin!==location.origin){external.add(target.origin);continue;}
           if(target.hash){
             let id="";try{id=decodeURIComponent(target.hash.slice(1));}catch{id=target.hash.slice(1);}
-            if(id&&target.pathname===new URL(page.path,location.origin).pathname&&!ids.has(id)){
-              findings.push({source:page.path,url:target.href,type:"Anchor",finding:"Missing anchor #"+id,ok:false});
-            }
+            if(id)anchorTargets.push({source:page.path,url:target.href,path:target.pathname,id});
           }
           const key=target.origin+target.pathname+target.search;
           if(!urlMap.has(key))urlMap.set(key,{url:key,source:page.path,type:link.tagName.toLowerCase()==="img"?"Image":"Internal link"});
         }
       }
-      el("broken-link-feedback").textContent="Collected links from "+sources.length+" of "+crawlRoutes.length+" pages…";
+      el("broken-link-feedback").textContent="Collected links from "+sources.length+" of "+routes.length+" pages…";
+    }
+    for(const anchor of anchorTargets){
+      const ids=pageAnchors.get(anchor.path);
+      if(ids&&!ids.has(anchor.id))findings.push({source:anchor.source,url:anchor.url,type:"Anchor",finding:"Missing anchor #"+anchor.id,ok:false});
     }
     const urls=[...urlMap.values()];let checked=0,healthy=0;
     for(let i=0;i<urls.length;i+=5){
@@ -909,9 +945,9 @@ async function runBrokenLinkScan(){
     el("links-healthy").textContent=healthy;
     el("links-broken").textContent=findings.length;
     el("links-external").textContent=external.size;
-    if(!findings.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="No broken internal links or missing anchors detected.";tr.append(td);body.append(tr);}
-    else findings.forEach(item=>addBrokenRow(body,item));
-    el("broken-link-feedback").textContent="Scan complete: "+findings.length+" confirmed internal issue(s). "+external.size+" external domain(s) were not status-checked due to browser security restrictions. Duplicate internal URLs were checked once.";
+    if(!findings.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="No broken internal links or missing anchors detected.";tr.append(td);body.append(tr);}
+    else findings.forEach(item=>addBrokenRow(body,{...item,suggestion:suggestReplacement(item.url,routes)}));
+    el("broken-link-feedback").textContent="Scan complete across "+routes.length+" pages: "+findings.length+" confirmed internal issue(s). "+external.size+" external domain(s) were not status-checked due to browser security restrictions. Duplicate internal URLs were checked once.";
   }catch(error){
     el("broken-link-feedback").textContent="Scan stopped: "+(error?.message||"Unable to crawl pages. Try again.");
   }finally{button.disabled=false;}
