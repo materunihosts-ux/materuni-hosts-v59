@@ -1,43 +1,16 @@
 ---
-const businessId = "https://materunihosts.com/#localbusiness";
 const campgroundId = "https://materunihosts.com/#campground";
 const waterfallId = "https://materunihosts.com/#materuni-waterfall";
 const graph = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "LocalBusiness",
-      "@id": businessId,
-      "name": "Materuni Hosts",
-      "url": "https://materunihosts.com/",
-      "image": "https://materunihosts.com/materuni-hosts-logo-round.svg",
-      "description": "Locally hosted experiences in Materuni Village near Moshi, including guided waterfall walks, Chagga coffee traditions, cultural village visits, traditional cooking, nearby day trips and optional overnight stays.",
-      "telephone": "+255612068540",
-      "email": "hello@materunihosts.com",
-      "sameAs": [
-        "https://www.tripadvisor.com/34765809",
-        "https://g.page/r/CXy6M_Suiip9EBM/review",
-        "https://www.facebook.com/share/1VTNWPbqcc/"
-      ],
-      "currenciesAccepted": "USD, TZS",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Materuni Village",
-        "addressRegion": "Kilimanjaro",
-        "addressCountry": "TZ"
-      },
-      "areaServed": {
-        "@type": "Place",
-        "name": "Materuni Village, Moshi, Kilimanjaro, Tanzania"
-      }
-    },
-    {
       "@type": "Campground",
       "@id": campgroundId,
-      "name": "Materuni Hosts Overnight Camping",
+      "name": "Materuni Hosts Overnight Village Experience",
       "url": "https://materunihosts.com/camping",
-      "description": "An overnight village camping experience in Materuni with local hosting, meals and time to discover Chagga culture. Confirm the camping setup and facilities with the host before booking.",
-      "parentOrganization": { "@id": businessId },
+      "description": "An overnight village experience in Materuni with local hosting. Confirm the accommodation setup, facilities, meals and activities with the host before booking.",
+      "parentOrganization": { "@id": "https://materunihosts.com/#localbusiness" },
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Materuni Village",
