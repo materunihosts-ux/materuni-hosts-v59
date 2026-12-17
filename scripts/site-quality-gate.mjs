@@ -197,10 +197,10 @@ if (fs.existsSync(sitemapPath)) {
     if (!pageFile) fail("Sitemap route has no built HTML page: " + pathname);
     else {
       const pageHtml = read(pageFile);
-      const canonicalMatch = pageHtml.match(/<link\\s+rel=["']canonical["']\\s+href=["']([^"']+)["']/i);
+      const canonicalMatch = pageHtml.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i);
       if (!canonicalMatch) fail("Sitemap route is missing its canonical link: " + pathname);
       else if (canonicalMatch[1] !== url) fail("Sitemap URL and page canonical do not match: " + pathname + " (" + canonicalMatch[1] + ")");
-      if (/<meta\\s+name=["']robots["']\\s+content=["'][^"']*noindex/i.test(pageHtml)) fail("Noindex page must not appear in sitemap.xml: " + pathname);
+      if (/<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(pageHtml)) fail("Noindex page must not appear in sitemap.xml: " + pathname);
     }
   }
   if (new Set(urls).size !== urls.length) fail("Sitemap contains duplicate URLs");
