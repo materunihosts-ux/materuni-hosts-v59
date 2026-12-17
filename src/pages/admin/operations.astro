@@ -47,20 +47,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
      <p class="muted">Prepare editable vouchers, itineraries, invoices and receipts. Tax, registration and banking details are optional and must be entered only when verified. Templates never issue automatically.</p>
     </div>
    </div>
-   <div class="preset-strip" role="region" aria-label="Document templates">
-    <span class="preset-title">DOCUMENT TEMPLATES:</span>
-    <button type="button" class="preset-btn" id="preset-quotation">01 · Customer Quotation</button>
-    <button type="button" class="preset-btn" id="preset-invoice">02 · Professional Invoice</button>
-    <button type="button" class="preset-btn" id="preset-receipt">03 · Official Receipt</button>
-    <button type="button" class="preset-btn" id="preset-confirmation">04 · Booking Confirmation</button>
-    <button type="button" class="preset-btn" id="preset-itinerary">05 · Guest Itinerary</button>
-    <button type="button" class="preset-btn" id="preset-voucher">06 · Tour Voucher</button>
-    <details class="preset-more"><summary>More templates (7)</summary><div class="preset-more-grid">
-    <button type="button" class="preset-btn" id="preset-cancellation">07 · Cancellation & Refund</button><button type="button" class="preset-btn" id="preset-statement">08 · Customer Statement</button><button type="button" class="preset-btn" id="preset-supplier">09 · Supplier Record</button><button type="button" class="preset-btn" id="preset-guide">10 · Guide Assignment</button><button type="button" class="preset-btn" id="preset-daily">11 · Daily Operations</button><button type="button" class="preset-btn" id="preset-monthly">12 · Monthly Financial</button><button type="button" class="preset-btn" id="preset-registration">13 · Guest Registration</button>
-    </div></details>
-   </div>
-
-   <form id="document-form" class="form-grid">
+   <form id="document-form" class="form-grid doc-quick-form">
+    <div class="doc-quick-intro"><span class="eyebrow">SIMPLE DOCUMENT BUILDER</span><h3>Create a professional document</h3><p>Fill in the essentials. Everything else is optional and tucked away.</p></div>
     <div class="doc-step-title"><span>01</span><div><strong>Choose your document</strong><small>Start with a template. Language and currency can be changed any time.</small></div></div>
     <div class="field"><label for="doc-type">Document type *</label><select id="doc-type">
       <optgroup label="Guest & Financial Documents">
@@ -306,6 +294,27 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
  .document-preview img{max-width:16mm!important;max-height:16mm!important;object-fit:contain!important}
  .document-preview p{orphans:3;widows:3}
 }
+
+/* One-minute document builder */
+.doc-quick-intro{grid-column:1/-1;padding:18px 0 8px;border-bottom:1px solid #E6DFD3}
+.doc-quick-intro h3{margin:5px 0;color:#1A3322;font-size:clamp(22px,3vw,30px)}
+.doc-quick-intro p{margin:0;color:#716B61;font-size:13px}
+.doc-quick-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;grid-column:1/-1}
+.doc-quick-fields>.field:has(#doc-type),.doc-quick-fields>.field:has(#doc-recipient),.doc-quick-fields>.field:has(#doc-title),.doc-quick-fields>.field:has(#doc-lines),.doc-quick-fields>.field:has(#doc-verified),.doc-quick-fields>.field:has(#doc-feedback){grid-column:1/-1}
+.doc-quick-fields #doc-lines{min-height:94px;font-size:14px}
+.doc-quick-fields .field:has(#doc-type) select,.doc-quick-fields .field:has(#doc-recipient) input,.doc-quick-fields .field:has(#doc-title) input{min-height:48px}
+.doc-advanced{grid-column:1/-1;border:1px solid #E6DFD3;border-radius:12px;background:#FAF7F2;margin:8px 0 4px;padding:0 16px}
+.doc-advanced>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;color:#1A3322}
+.doc-advanced>summary::-webkit-details-marker{display:none}
+.doc-advanced>summary strong,.doc-advanced>summary small{display:block}
+.doc-advanced>summary small{font-size:12px;color:#716B61;margin-top:3px;font-weight:400}
+.doc-advanced[open] .doc-advanced-chevron{transform:rotate(45deg)}
+.doc-advanced-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 0 16px}
+.doc-advanced-content>.field.full,.doc-advanced-content>.doc-step-title,.doc-advanced-content>details{grid-column:1/-1}
+.doc-quick-fields .actions{display:flex;flex-wrap:wrap;gap:10px}
+.doc-quick-fields .actions .button:first-child{min-height:50px;padding:14px 24px;font-size:15px}
+@media(max-width:640px){.doc-quick-fields,.doc-advanced-content{grid-template-columns:1fr}.doc-quick-fields>.field{grid-column:1/-1}.doc-advanced{padding:0 12px}.doc-quick-fields .actions .button{width:100%}}
+
 </style>
 
 <script>
@@ -315,6 +324,24 @@ let token="",currentUserId="",plans=[],rates=[],experiences=[],partners=[],quota
 const el=id=>document.getElementById(id),headers=()=>({apikey:publishableKey,Authorization:"Bearer "+token,"Content-Type":"application/json"});
 async function api(path,options={}){const r=await fetch(supabaseUrl+path,{...options,headers:{...headers(),...(options.headers||{})}});const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.message||d?.details||d?.error_description||"Request failed");return d}
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function simplifyDocumentStudio(){
+ const form=el("document-form");if(!form||form.dataset.simplified==="true")return;
+ form.dataset.simplified="true";
+ const core=new Set(["doc-type","doc-recipient","doc-title","doc-date","doc-pax","doc-lines","doc-amount","doc-deposit","doc-payment-status","doc-verified","doc-feedback","export-rates-csv"]);
+ const details=document.createElement("details");details.className="doc-advanced";details.innerHTML='<summary><span><strong>More options</strong><small>Contact details, language, payment, inclusions, terms and company settings</small></span><span class="doc-advanced-chevron">＋</span></summary><div class="doc-advanced-content"></div>';
+ const advanced=details.querySelector(".doc-advanced-content");const quick=document.createElement("div");quick.className="doc-quick-fields";
+ [...form.children].forEach(node=>{if(node.classList?.contains("doc-step-title")){node.remove();return}const ids=[...node.querySelectorAll("[id]")].map(x=>x.id);if(ids.some(id=>core.has(id)))quick.append(node);else advanced.append(node)});
+ const intro=form.querySelector(".doc-quick-intro");if(intro)intro.after(quick);else form.prepend(quick);
+ const status=el("doc-payment-status");if(status&&!status.value)status.value="unpaid";
+ const reference=el("doc-reference");if(reference)reference.required=false;if(reference&&!reference.value){const d=new Date();const ymd=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Dar_es_Salaam",year:"numeric",month:"2-digit",day:"2-digit"}).format(d).replaceAll("-","");reference.value="MH-"+ymd+"-"+Math.random().toString(36).slice(2,6).toUpperCase()}
+ const type=el("doc-type");if(type)type.addEventListener("change",()=>{const title=el("doc-title");if(title&&!title.dataset.edited)title.value=type.options[type.selectedIndex].textContent.replace(/^\\d+\\s*[·.-]\\s*/,"")});
+ const title=el("doc-title");if(title)title.addEventListener("input",()=>title.dataset.edited="true");
+ const lines=el("doc-lines");if(lines)lines.placeholder="Example: Materuni Waterfall & Village | 2 | 40";
+ const date=el("doc-date");if(date&&!date.value)date.value=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Dar_es_Salaam",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ form.insertBefore(details,quick.nextSibling);
+}
+simplifyDocumentStudio();
 
 function fillSelect(id,rows,label,value){
  const s=el(id);if(!s)return;s.replaceChildren();
