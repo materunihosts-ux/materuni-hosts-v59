@@ -67,6 +67,27 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
       <div class="crawl-table-wrap"><table class="crawl-table"><thead><tr><th>Page</th><th>HTTP</th><th>SEO score</th><th>Findings</th><th>Open</th></tr></thead><tbody id="crawl-results"><tr><td colspan="5">No crawl has been run yet.</td></tr></tbody></table></div>
     </div>
 
+    <!-- Broken Link Intelligence -->
+    <div class="booking-panel" style="margin-top:1.5rem">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">TECHNICAL SEO · LINK HEALTH</span>
+          <h2>Broken Link Detector</h2>
+          <p class="muted">Scans internal page links, images and files on the live website. External links are listed separately when browser security prevents a reliable status check.</p>
+        </div>
+        <button class="button" id="broken-link-scan-btn" type="button">Scan broken links</button>
+      </div>
+      <div class="crawl-summary" aria-live="polite">
+        <div><span>Internal URLs checked</span><strong id="links-checked">—</strong></div>
+        <div><span>Working URLs</span><strong id="links-healthy">—</strong></div>
+        <div><span>Broken URLs</span><strong id="links-broken">—</strong></div>
+        <div><span>External URLs</span><strong id="links-external">—</strong></div>
+      </div>
+      <p class="muted" id="broken-link-feedback" role="status" aria-live="polite">Run a scan to find broken internal links and missing page anchors.</p>
+      <div class="crawl-table-wrap"><table class="crawl-table"><thead><tr><th>Source page</th><th>Broken URL</th><th>Type</th><th>Status / finding</th><th>Open</th></tr></thead><tbody id="broken-link-results"><tr><td colspan="5">No link scan has been run yet.</td></tr></tbody></table></div>
+      <p class="muted" style="font-size:12px;margin-top:10px">Safety: this first release reports confirmed issues only. It does not rewrite live links automatically, because changing a URL without confirming its replacement can break bookings or important pages.</p>
+    </div>
+
     <!-- Route Selector & Editor -->
     <div class="seo-layout-grid" style="margin-top:1.5rem">
       <!-- Route List Sidebar -->
@@ -353,7 +374,8 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 .crawl-table-wrap{overflow-x:auto;margin-top:12px}.crawl-table{width:100%;border-collapse:collapse;font-size:13px}
 .crawl-table th,.crawl-table td{text-align:left;padding:11px 9px;border-bottom:1px solid #e6dfd3;vertical-align:top}
 .crawl-table th{font-size:11px;text-transform:uppercase;color:#687267;white-space:nowrap}.crawl-table td:nth-child(4){min-width:260px;white-space:normal}
-.crawl-table a{color:#1a3322;font-weight:700}.crawl-good{color:#26733c;font-weight:700}.crawl-warn{color:#9a6a13;font-weight:700}.crawl-bad{color:#a6382e;font-weight:700}
+.crawl-table a{color:#1a3322;font-weight:700}
+#broken-link-results td:nth-child(2){overflow-wrap:anywhere;max-width:360px}#broken-link-results a{overflow-wrap:anywhere}.crawl-good{color:#26733c;font-weight:700}.crawl-warn{color:#9a6a13;font-weight:700}.crawl-bad{color:#a6382e;font-weight:700}
 @media(max-width:650px){.crawl-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.crawl-table{min-width:650px}}
 
 </style>
@@ -821,6 +843,82 @@ async function runLiveCrawl(){
   button.disabled=false;
 }
 el("live-crawl-btn")?.addEventListener("click",runLiveCrawl);
+// Broken-link scanner. Checks same-origin destinations only; cross-origin fetches
+// are intentionally not treated as broken because CORS can hide valid responses.
+async function checkInternalUrl(url){
+  try{
+    let response=await fetch(url,{method:"HEAD",credentials:"same-origin",cache:"no-store",redirect:"follow"});
+    if(response.status===405||response.status===501) response=await fetch(url,{method:"GET",credentials:"same-origin",cache:"no-store",redirect:"follow"});
+    return {status:response.status,ok:response.ok};
+  }catch(error){return {status:"ERR",ok:false,error:error?.message||"Network error"};}
+}
+function addBrokenRow(body,item){
+  const tr=document.createElement("tr");
+  crawlCell(tr,item.source);
+  crawlCell(tr,item.url);
+  crawlCell(tr,item.type);
+  crawlCell(tr,item.finding,item.ok?"crawl-good":"crawl-bad");
+  const td=document.createElement("td");
+  if(item.url.startsWith(location.origin)){const a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener";a.textContent="Open ↗";td.append(a);}
+  else td.textContent="External";
+  tr.append(td);body.append(tr);
+}
+async function runBrokenLinkScan(){
+  const button=el("broken-link-scan-btn"),body=el("broken-link-results");
+  button.disabled=true;body.replaceChildren();
+  el("broken-link-feedback").textContent="Collecting links from "+crawlRoutes.length+" public pages…";
+  const sources=[],external=new Set(),urlMap=new Map(),findings=[];
+  try{
+    for(let i=0;i<crawlRoutes.length;i+=3){
+      const batch=await Promise.all(crawlRoutes.slice(i,i+3).map(async path=>{
+        const response=await fetch(new URL(path,location.origin),{credentials:"same-origin",cache:"no-store"});
+        if(!response.ok) throw new Error(path+" returned HTTP "+response.status);
+        return {path,doc:new DOMParser().parseFromString(await response.text(),"text/html")};
+      }));
+      for(const page of batch){
+        sources.push(page.path);
+        const ids=new Set([...page.doc.querySelectorAll("[id]")].map(node=>node.id));
+        for(const link of page.doc.querySelectorAll("a[href],img[src],script[src],link[href],source[src],video[src],audio[src]")){
+          const attr=link.hasAttribute("href")?"href":"src",raw=(link.getAttribute(attr)||"").trim();
+          if(!raw||raw.startsWith("#")||/^(mailto:|tel:|javascript:|data:)/i.test(raw))continue;
+          let target;try{target=new URL(raw,new URL(page.path,location.origin));}catch{continue;}
+          if(!/^https?:$/.test(target.protocol))continue;
+          if(target.origin!==location.origin){external.add(target.origin);continue;}
+          if(target.hash){
+            let id="";try{id=decodeURIComponent(target.hash.slice(1));}catch{id=target.hash.slice(1);}
+            if(id&&target.pathname===new URL(page.path,location.origin).pathname&&!ids.has(id)){
+              findings.push({source:page.path,url:target.href,type:"Anchor",finding:"Missing anchor #"+id,ok:false});
+            }
+          }
+          const key=target.origin+target.pathname+target.search;
+          if(!urlMap.has(key))urlMap.set(key,{url:key,source:page.path,type:link.tagName.toLowerCase()==="img"?"Image":"Internal link"});
+        }
+      }
+      el("broken-link-feedback").textContent="Collected links from "+sources.length+" of "+crawlRoutes.length+" pages…";
+    }
+    const urls=[...urlMap.values()];let checked=0,healthy=0;
+    for(let i=0;i<urls.length;i+=5){
+      const results=await Promise.all(urls.slice(i,i+5).map(async item=>({...item,...await checkInternalUrl(item.url)})));
+      for(const result of results){
+        checked++;if(result.ok)healthy++;
+        else findings.push({...result,finding:result.status==="ERR"?"Request failed": "HTTP "+result.status});
+      }
+      el("broken-link-feedback").textContent="Checking internal URLs: "+checked+" of "+urls.length+"…";
+    }
+    el("links-checked").textContent=checked;
+    el("links-healthy").textContent=healthy;
+    el("links-broken").textContent=findings.length;
+    el("links-external").textContent=external.size;
+    if(!findings.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="No broken internal links or missing anchors detected.";tr.append(td);body.append(tr);}
+    else findings.forEach(item=>addBrokenRow(body,item));
+    el("broken-link-feedback").textContent="Scan complete: "+findings.length+" confirmed internal issue(s). "+external.size+" external domain(s) were not status-checked due to browser security restrictions. Duplicate internal URLs were checked once.";
+  }catch(error){
+    el("broken-link-feedback").textContent="Scan stopped: "+(error?.message||"Unable to crawl pages. Try again.");
+  }finally{button.disabled=false;}
+}
+el("broken-link-scan-btn")?.addEventListener("click",runBrokenLinkScan);
+
+
 el("run-audit-btn")?.addEventListener("click",()=>{updateHealthStats();runLiveCrawl();});
 
 </script>
