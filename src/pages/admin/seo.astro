@@ -869,7 +869,7 @@ async function checkInternalUrl(url){
   }catch(error){return {status:"ERR",ok:false,error:error?.message||"Network error"};}
 }
 function pathSimilarity(a,b){
-  const x=a.toLowerCase().replace(/\\/$/,""),y=b.toLowerCase().replace(/\\/$/,"");
+  const ax=a.toLowerCase(),by=b.toLowerCase();const x=ax.endsWith("/")?ax.slice(0,-1):ax,y=by.endsWith("/")?by.slice(0,-1):by;
   const row=Array.from({length:y.length+1},(_,i)=>i);
   for(let i=1;i<=x.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=y.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(x[i-1]===y[j-1]?0:1));prev=old;}}
   return 1-row[y.length]/Math.max(x.length,y.length,1);
